@@ -27,7 +27,7 @@ class Category:
 
 @dataclass
 class Article:
-    id: int
+    id: str
     user_id: str
     category_id: str 
     heading: str
@@ -42,12 +42,12 @@ class Article:
 @dataclass
 class Comment:
     id: int
-    article_id: int
-    user_id: str
     comment: str
     created_date: str
     update_date: str
     parent_id: int | None
+    article_id: str
+    user_id: str
 
 class Persistance:
     COMMENT: Final[str] = "comments"
@@ -57,5 +57,6 @@ class Persistance:
     USER_FILE: Final[str] = "users.json"
     CATEGORY_FILE: Final[str] = "categories.json"
     PERMISSION_FILE: Final[str] = "permission.json"
+    JSON: Final[str] = ".json"
 
     

@@ -15,12 +15,14 @@ def scan_files(root_dirctory: str = None, category_path:str = None):
     if category_path is not None and len(category_path) > 0:
         root_dirctory = root_dirctory / category_path
         
-    if (os.path.isdir(root_dirctory) and os.path.exists(root_dirctory)):
+    if not (os.path.isdir(root_dirctory) and os.path.exists(root_dirctory)):
         return []
     
     for current_path, sub_dirs, files in os.walk(root_dirctory):
         if current_path != root_dirctory:
             path = root_dirctory / current_path
+            path_key = current_path.replace(str(root_dirctory), "").replace("\\", "/")
         else:
             path = root_dirctory
-        yield (path, files)
+            path_key = ""
+        yield (path, path_key, files)

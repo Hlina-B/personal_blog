@@ -4,7 +4,7 @@ import json
 import os
 
 from database.data_layer.helper import get_path, scan_files
-from models.blog_models import Article, Persistance
+from models.blog_models import Article, User, Persistance
 
 def load_permission() -> dict:
     path = get_path(Persistance.USER, Persistance.PERMISSION_FILE)
@@ -35,17 +35,22 @@ def save(file_dir: str, filename: str, data: list):
             json.dump({str(k):asdict(v) for k, v in existing_file.items()}, file, indent=4, ensure_ascii=False)
             raise e  
 
-         
+def delete_file(file_dir: str, filename: str):
+    path = get_path(file_dir, filename)
+    path.unlink(missing_ok=True)      
 
-def load_articles(category_p: str = None) -> dict[list[dict[str, Article]]]:
+def load_articles(category_p: str = None) -> dict[str, dict[str, Article]]:
+    users: dict[str, User] = load(Persistance.USER, Persistance.USER_FILE, User)
     result = {}
-    for path, files in scan_files(category_path = category_p):
-        articles = []
+    for path, sub_dirs, files in scan_files(category_path = category_p):
         for filename in files:
-            article = load(path / filename, Article)
+            article: dict[str, Article] = load(path, filename, Article)
             if len(article) > 0:
-                articles.append(article)
-        if len(articles) > 0:
-            result.setdefault(path, articles)
+                key = next(iter(article))
+                val = article.get(key)
+                user: User = users.get(val.user_id)
+                update_articles = result.get(str(sub_dirs))
+                if user is not None and user.is_deleted == False:
+                    result.setdefault(str(sub_dirs), article) if update_articles is None else update_articles.setdefault(key, val)
     return result 
 
