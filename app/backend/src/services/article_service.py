@@ -3,11 +3,11 @@ from datetime import datetime
 
 import uuid
 
-from database.data_layer.blog_rw import load_articles
-from models.blog_models import Article, Persistance
-import database.data_layer.blog_rw as db
-import services.helper as hp
+from models.schemas import Article, Persistance
+import database.data_layer.rw as db
+import services.service_helper as hp
 
+ARTICLE_FIELDS = {field.name for field in fields(Article)}
 
 def add_article(article):
     __validate_article(article)
@@ -27,7 +27,7 @@ def add_article(article):
     article = Article(article_id, user_id, category_id, heading, sub_heading, body, tags, reference, created_date, None)
     filename = __get_filename(user_id, article_id)
 
-    db.save(dir_path, filename, [article])
+    db.save(dir_path, filename, {article.id: article})
     return "Article added sucessfully."
 
 def update_article(article):
@@ -77,7 +77,7 @@ def update_article(article):
            existing_article.reference = reference
     
     existing_article.update_date = update_date
-    db.save(dir_path, filename, list(existing_article))
+    db.save(dir_path, filename, {existing_article.id: existing_article})
     return "Article Updated Sucessfully"
 
 
@@ -87,7 +87,7 @@ def del_article(article_id, user_id, category_id):
     
     hp.check_if_user_isactive(user_id)
     dir_path = hp.get_file_dir_path(category_id, user_id)
-    filename = hp.get_filename(user_id, article_id)
+    filename = __get_filename(user_id, article_id)
     db.delete_file(dir_path, filename)
     return "Article deleted sucessfully."
 
@@ -97,16 +97,15 @@ def get_articles(category_id, user_id) -> dict[str, dict[str, Article]]:
     except:
         dir_path = None
     finally:
-        return load_articles(dir_path)
+        return db.load_articles(dir_path)
 
 def __string_to_list(data: str):
     if isinstance(data, str) and len(data) > 0:
         return data.split(",")
     
 def __validate_article(article):
-    article_fields = [field.name for field in fields(Article)]
     for k, v in article.items():
-        if not (k in article_fields):
+        if not (k in ARTICLE_FIELDS):
             raise AttributeError("Unknown attribute have been provided")
         
         if k == "user_id" or k == "category_id" or k == "heading" or k == "body":
@@ -115,4 +114,4 @@ def __validate_article(article):
 
     
 def __get_filename(user_id, article_id) -> str:
-    return user_id + "_" + article_id + Persistance.JSON
+    return f"{user_id}_{article_id}{Persistance.JSON}"

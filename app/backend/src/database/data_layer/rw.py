@@ -1,48 +1,45 @@
-from pathlib import Path
 from dataclasses import asdict
 import json
 import os
 
-from database.data_layer.helper import get_path, scan_files
-from models.blog_models import Article, User, Persistance
+import database.data_layer.db_helper as hp
+from models.schemas import Article, User, Persistance
 
 def load_permission() -> dict:
-    path = get_path(Persistance.USER, Persistance.PERMISSION_FILE)
+    path = hp.get_path(Persistance.USER, Persistance.PERMISSION_FILE)
     return load(path, dict)
 
 def load(file_dir: str, filename: str, class_type) -> dict:
-    path = get_path(file_dir, filename)
+    path = hp.get_path(file_dir, filename)
     if os.path.exists(path) and os.path.getsize(path):
         with open(path, 'r', encoding='utf-8') as file:
             data = json.load(file)
             return {v["id"]:class_type(**v) for k, v in data.items()}
     return {}
 
-def save(file_dir: str, filename: str, data: list):
+def save(file_dir: str, filename: str, data: dict):
     if len(data) == 0:
         raise ValueError("Empty data cannot be persisted.")
     
-    path = get_path(file_dir, filename)
-    class_type = type(data[0])
-    existing_file = load(file_dir, filename, class_type)
+    path = hp.get_path(file_dir, filename)
+    temp_path = path.with_suffix('.tmp')
 
-    with open(path, 'w', encoding='utf-8') as file:
-        try:
-            json.dump({str(v.id):asdict(v) for v in data}, file, indent=4, ensure_ascii=False)  
-        except Exception as e:
-            file.seek(0)
-            file.truncate()
-            json.dump({str(k):asdict(v) for k, v in existing_file.items()}, file, indent=4, ensure_ascii=False)
-            raise e  
+    try:
+        with open(temp_path, 'w', encoding='utf-8') as file:
+            json.dump({str(v.id):asdict(v) for v in data.values()}, file, indent=4, ensure_ascii=False)
+        os.replace(temp_path, path)
+    except Exception as e:
+        temp_path.unlink(missing_ok=True)
+        raise e
 
 def delete_file(file_dir: str, filename: str):
-    path = get_path(file_dir, filename)
+    path = hp.get_path(file_dir, filename)
     path.unlink(missing_ok=True)      
 
 def load_articles(category_p: str = None) -> dict[str, dict[str, Article]]:
     users: dict[str, User] = load(Persistance.USER, Persistance.USER_FILE, User)
     result = {}
-    for path, sub_dirs, files in scan_files(category_path = category_p):
+    for path, sub_dirs, files in hp.scan_files(category_path = category_p):
         for filename in files:
             article: dict[str, Article] = load(path, filename, Article)
             if len(article) > 0:

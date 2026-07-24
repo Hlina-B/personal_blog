@@ -1,7 +1,7 @@
 from flask import Blueprint, request, jsonify
 
-import services.blog_user_service as service
-import controllers.helper as hp
+import services.user_service as service
+import controllers.controller_helper as hp
 
 user_blueprint = Blueprint('user_blueprint', __name__)
 
@@ -10,7 +10,7 @@ def add_user():
     try:
         data = request.get_json()
         result = service.add_user(data)
-        return jsonify(result), 200
+        return jsonify(result), 201
     except Exception as e:
         return hp.error_return(e)
 

@@ -1,7 +1,7 @@
 from flask import Blueprint, request, jsonify
 
-import services.blog_category_service as service
-import controllers.helper as hp
+import services.category_service as service
+import controllers.controller_helper as hp
 
 category_blueprint = Blueprint('category_blueprint', __name__)
 
@@ -10,7 +10,7 @@ def add_category():
     try:
         data = request.get_json()
         result = service.add_category(data.get("name"), data.get("parent_id"))
-        return jsonify(result), 200
+        return jsonify(result), 201
     except Exception as e:
         return hp.error_return(e)
 

@@ -1,7 +1,7 @@
 from flask import Blueprint, request, jsonify
 
-import services.blog_comment_service as service
-import controllers.helper as hp
+import services.comment_service as service
+import controllers.controller_helper as hp
 
 comment_blueprint = Blueprint('comment_blueprint', __name__)
 
@@ -10,9 +10,9 @@ def add_comment():
     try:
         data = request.get_json()
         result = service.add_comment(data)
-        return jsonify(result), 200
+        return jsonify(result), 201
     except Exception as e:
-        hp.error_return(e)
+        return hp.error_return(e)
 
 @comment_blueprint.route("/comment/update", methods=['PUT'])
 def update_comment():

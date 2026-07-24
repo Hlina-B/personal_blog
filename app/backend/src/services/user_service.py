@@ -3,8 +3,11 @@ import bcrypt
 from dataclasses import fields
 from datetime import datetime
 
-from models.blog_models import User, Persistance, Role
-import database.data_layer.blog_rw as db
+from models.schemas import User, Persistance, Role
+import database.data_layer.rw as db
+
+
+USER_FIELDS = {field.name for field in fields(User)}
 
 def add_user(user):
     __validate_user(user)
@@ -15,10 +18,10 @@ def add_user(user):
     if existing_user is not None:
         raise ValueError("User already exists.")
     
-    password = __decode_password(user.get("password"))
+    password = __hash_password(user.get("password"))
     new_user = User(id, user.get("firstname"), user.get("lastname"), password, Role.AUTHOR.value, False, datetime.now().strftime("%Y-%m-%d %H:%M:%S"), None)
     users.setdefault(new_user.id, new_user)
-    db.save(Persistance.USER, Persistance.USER_FILE, list(users.values()))
+    db.save(Persistance.USER, Persistance.USER_FILE, users)
     return "User added sucessfully."
 
 def update_user(user):
@@ -43,7 +46,7 @@ def update_user(user):
     if role is not None and role in Role:
         existing_user.role = role
     
-    db.save(Persistance.USER, Persistance.USER_FILE, list(users.values()))
+    db.save(Persistance.USER, Persistance.USER_FILE, users)
     return "User updated sucessfully."
 
 def update_user_password(detail):
@@ -57,13 +60,13 @@ def update_user_password(detail):
     if user is None:
         raise ValueError("User doesn't exist. Please check user id")
     
-    new_p = __decode_password(new_password)
+    new_p = __hash_password(new_password)
 
     if bcrypt.checkpw(new_p.encode('utf-8'), user.password.encode('utf-8')):
         raise ValueError("New password cannot be the same as old password")
     
     user.password = new_p
-    db.save(Persistance.USER, Persistance.USER_FILE, list(users.values()))
+    db.save(Persistance.USER, Persistance.USER_FILE, users)
     return "User password updated sucessfully."
 
 
@@ -77,7 +80,7 @@ def del_user(initiator_id, user_id):
         raise ValueError("User doesn't exist for the given id.")
     
     user.is_deleted = True
-    db.save(Persistance.USER, Persistance.USER_FILE, list(users.values()))
+    db.save(Persistance.USER, Persistance.USER_FILE, users)
     return "User Deleted sucessfully."
 
 
@@ -95,16 +98,15 @@ def get_user(id):
 def get_users():
     return db.load(Persistance.USER, Persistance.USER_FILE, User)
 
-def __decode_password(password: str)-> str:
+def __hash_password(password: str)-> str:
     password_byte = password.encode('utf-8')
     salt = bcrypt.gensalt()
     hashed_bytes = bcrypt.hashpw(password_byte, salt)
     return hashed_bytes.decode('utf-8')
 
 def __validate_user(user):
-    user_fields = [field.name for field in fields(User)]
     for k, v in user.items():
-        if not (k in user_fields):
+        if not (k in USER_FIELDS):
             raise AttributeError("Unknown attribute have been provided")
         
         if not (k == "created_date" or k == "update_date" or k == "role" or k == "is_deleted"):

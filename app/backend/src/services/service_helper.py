@@ -1,11 +1,11 @@
-from models.blog_models import Article, Category, User, Persistance
-import services.blog_category_service as cservice
-import services.blog_user_service as uservices
+from models.schemas import Category, User, Persistance
+import services.category_service as cservice
+import services.user_service as uservices
 
 def get_id(data: dict) -> int:
     return max(data.keys(), default=0) + 1
 
-def get_file_dir_path(category_id: str, user_id: str) -> str:
+def get_file_dir_path(category_id: str, user_id: str = None) -> str:
     category: Category = cservice.get_category(category_id)
     if category is None:
         raise ValueError("Provided category id doesn't exist.")
@@ -13,13 +13,13 @@ def get_file_dir_path(category_id: str, user_id: str) -> str:
     category_path = category.id
     if category.parent_id is not None:
         category_parent: Category = cservice.get_category(category.parent_id)
-        category_path = category_parent.id + "/" + category_path
+        category_path = f"{category_parent.id}/{category_path}"
     
     if user_id is not None and len(user_id) > 0:
         user_id_for_path = user_id.replace("@", "_").replace('.', '_')
-        category_path = category_path + "/" + user_id_for_path
+        category_path = f"{category_path}/{user_id_for_path}"
 
-    return Persistance.ARTICLE + "/" + category_path
+    return f"{Persistance.ARTICLE}/{category_path}"
 
 def check_if_user_isactive(user_id):
     user: User = uservices.get_user(user_id)

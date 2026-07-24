@@ -2,9 +2,11 @@ from dataclasses import fields
 from datetime import datetime
 
 
-from models.blog_models import Comment, Persistance
-import services.helper as hp
-import database.data_layer.blog_rw as db
+from models.schemas import Comment, Persistance
+import services.service_helper as hp
+import database.data_layer.rw as db
+
+COMMENT_FIELDS = {field.name for field in fields(Comment)}
 
 def add_comment(comment):
     __validate_comment(comment)
@@ -21,7 +23,7 @@ def add_comment(comment):
 
     comment_obj = Comment(id, user_comment, created_date, None, parent_id, article_id, user_id)
     comments.setdefault(id, comment_obj)
-    db.save(Persistance.COMMENT, filename, list(comments.values()))
+    db.save(Persistance.COMMENT, filename, comments)
     return "Comment added sucessfully."
 
 
@@ -42,7 +44,7 @@ def update_comment(comment):
         raise ValueError("Comment doesn't exist")
     
     comm.comment = comment.get("comment")
-    db.save(Persistance.COMMENT, filename, list(comments.values()))
+    db.save(Persistance.COMMENT, filename, comments)
     return "Comment updated sucessfully."
 
 
@@ -54,7 +56,7 @@ def del_comment(id, user_id, article_id):
     comments = db.load(Persistance.COMMENT, filename, Comment)
     comments.pop(id, None)
 
-    db.save(Persistance.COMMENT, filename, list(comments.values()))
+    db.save(Persistance.COMMENT, filename, comments)
     return "Comment deleted sucessfully."
 
 
@@ -66,12 +68,11 @@ def get_comments(user_id, article_id):
     return db.load(Persistance.COMMENT, filename, Comment)
 
 def __get_filename(article_id: str) -> str:
-    return article_id + "_comment" + Persistance.JSON
+    return f"{article_id}_comment{Persistance.JSON}"
 
 def __validate_comment(comment):
-    comment_fields = [field.name for field in fields(Comment)]
     for k, v in comment.items():
-        if not (k in comment_fields):
+        if not (k in COMMENT_FIELDS):
             raise AttributeError("Unknown attribute have been provided")
         
         if k == "user_id" or k == "article_id" or k == "comment":
