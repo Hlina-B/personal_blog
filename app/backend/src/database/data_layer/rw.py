@@ -7,7 +7,10 @@ from models.schemas import Article, User, Persistance
 
 def load_permission() -> dict:
     path = hp.get_path(Persistance.USER, Persistance.PERMISSION_FILE)
-    return load(path, dict)
+    if os.path.exists(path) and os.path.getsize(path):
+        with open(path, 'r', encoding='utf-8') as file:
+            return json.load(file)
+    return {}
 
 def load(file_dir: str, filename: str, class_type) -> dict:
     path = hp.get_path(file_dir, filename)
@@ -51,3 +54,4 @@ def load_articles(category_p: str = None) -> dict[str, dict[str, Article]]:
                     result.setdefault(str(sub_dirs), article) if update_articles is None else update_articles.setdefault(key, val)
     return result 
 
+LOADED_PERMISSIONS = load_permission()

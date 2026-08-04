@@ -1,7 +1,6 @@
 from datetime import datetime
 from models.schemas import Category, Persistance
 import database.data_layer.rw as db
-import services.article_service as article_service
 import services.service_helper as hp
 
 def add_category(name: str, parent_id: str):
@@ -74,7 +73,7 @@ def __validate_two_levels(parent_id, categories: dict[str, Category]) -> bool:
 
 def __check_article_category_ref(category_id: str) -> bool:
     category_path = hp.get_file_dir_path(category_id)
-    articles = article_service.get_articles(category_path)
+    articles = db.load_articles(category_path)
     return len(articles) > 0
 
 def capitalized_id(id):

@@ -48,9 +48,14 @@ def update_comment(comment):
     return "Comment updated sucessfully."
 
 
-def del_comment(id, user_id, article_id):
-    if id is None or user_id is None or article_id is None:
-        raise ValueError("Comment id, user id, and article id all are required.")
+def del_comment_for_article(article_id):
+    filename = __get_filename(article_id)
+    db.delete_file(Persistance.COMMENT, filename)
+    return "Comment has been deleted for article"
+
+def del_comment(id, article_id):
+    if id is None or article_id is None:
+        raise ValueError("Comment id and article id all are required.")
     
     filename = __get_filename(article_id)
     comments = db.load(Persistance.COMMENT, filename, Comment)
@@ -60,15 +65,16 @@ def del_comment(id, user_id, article_id):
     return "Comment deleted sucessfully."
 
 
-def get_comments(user_id, article_id):
-    if user_id is None or article_id is None:
-        raise ValueError("User id, and article id both are required.")
+def get_comments(article_id):
+    if article_id is None:
+        raise ValueError("Article id is required.")
     
     filename = __get_filename(article_id)
     return db.load(Persistance.COMMENT, filename, Comment)
 
 def __get_filename(article_id: str) -> str:
-    return f"{article_id}_comment{Persistance.JSON}"
+    article_id_for_path = article_id.replace('-', '_')
+    return f"{article_id_for_path}_comment{Persistance.JSON}"
 
 def __validate_comment(comment):
     for k, v in comment.items():

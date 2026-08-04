@@ -59,4 +59,24 @@ class Persistance:
     PERMISSION_FILE: Final[str] = "permission.json"
     JSON: Final[str] = ".json"
 
+class PermissionParams:
+    ARTICLE_CREATE: Final[str] = "article:create"
+    ARTICLE_UPDATE: Final[str] = "article:update"
+    ARTICLE_DELETE: Final[str] = "article:delete"
+    USER_CREATE: Final[str] = "user:create"
+    USER_UPDATE: Final[str] = "user:update"
+    USER_UPDATE_ROLE: Final[str] = "user:update_role"
+    USER_UPDATE_PASSWORD: Final[str] = "user:update_password"
+    USER_DELETE: Final[str] = "user:delete"
+    USER_GET: Final[str] = "user:read"
+    USERS_GET: Final[str] = "user:read_users"
+    CATEGORY_CREATE: Final[str] = "category:create"
+    CATEGORY_DELETE: Final[str] = "category:delete"
+    CATEGORY_GET: Final[str] = "category:read"
+    CATEGORYS_GET: Final[str] = "category:read_categories"
+    COMMENT_CREATE: Final[str] = "comment:create"
+    COMMENT_UPDATE: Final[str] = "comment:update"
+    COMMENT_DELETE: Final[str] = "comment:delete"
+    
+
     

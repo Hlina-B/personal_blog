@@ -5,6 +5,7 @@ from datetime import datetime
 
 from models.schemas import User, Persistance, Role
 import database.data_layer.rw as db
+import security.session as session
 
 
 USER_FIELDS = {field.name for field in fields(User)}
@@ -22,7 +23,7 @@ def add_user(user):
     new_user = User(id, user.get("firstname"), user.get("lastname"), password, Role.AUTHOR.value, False, datetime.now().strftime("%Y-%m-%d %H:%M:%S"), None)
     users.setdefault(new_user.id, new_user)
     db.save(Persistance.USER, Persistance.USER_FILE, users)
-    return "User added sucessfully."
+    return new_user
 
 def update_user(user):
     id = user.get("id")
@@ -34,7 +35,6 @@ def update_user(user):
     
     firstname = user.get("firstname")
     lastname = user.get("lastname")
-    role = user.get("role")
 
     if existing_user.firstname == firstname and existing_user.lastname == lastname and existing_user.role == role:
         raise ValueError("There is nothing to update.")
@@ -43,11 +43,28 @@ def update_user(user):
         existing_user.firstname = firstname
     if lastname is not None and len(lastname) > 0:
         existing_user.lastname = lastname
-    if role is not None and role in Role:
-        existing_user.role = role
     
     db.save(Persistance.USER, Persistance.USER_FILE, users)
     return "User updated sucessfully."
+
+def update_user_role(user_id, role):
+    if user_id is None or len(user_id) == 0:
+        raise ValueError("Both initiator id and user id must be provided.")
+    
+    if not (role in Role):
+        raise ValueError("Trying to assign unknown role.")
+    
+    users = db.load(Persistance.USER, Persistance.USER_FILE, User)
+    user: User = users.get(user_id)
+    if user is None:
+        raise ValueError("user doesn't exist. Please check user id")
+    
+    user.role = role
+    db.save(Persistance.USER, Persistance.USER_FILE, users)
+    return "User role updated sucessfully."
+    
+    
+
 
 def update_user_password(detail):
     id = detail.get("id") 
@@ -70,8 +87,8 @@ def update_user_password(detail):
     return "User password updated sucessfully."
 
 
-def del_user(initiator_id, user_id):
-    if (initiator_id is None or len(initiator_id) == 0) or (user_id is None or len(user_id) == 0):
+def del_user(user_id):
+    if user_id is None or len(user_id) == 0:
         raise ValueError("Both initiator id and user id must be provided.")
     
     users = db.load(Persistance.USER, Persistance.USER_FILE, User)
@@ -81,6 +98,8 @@ def del_user(initiator_id, user_id):
     
     user.is_deleted = True
     db.save(Persistance.USER, Persistance.USER_FILE, users)
+    session.revoke_sessions(user_id)
+
     return "User Deleted sucessfully."
 
 
@@ -97,6 +116,27 @@ def get_user(id):
 
 def get_users():
     return db.load(Persistance.USER, Persistance.USER_FILE, User)
+
+def login_user(user_id, password) -> str:
+    if user_id is None or password is None:
+        raise ValueError("Plase provide both user id and password")
+    
+    users = db.load(Persistance.USER, Persistance.USER_FILE, User)
+    user = users.get(user_id)
+    if user is None:
+        raise ValueError("User doesn't exist.")
+    
+    if user.is_deleted:
+        raise ValueError("User is being deleted.")
+    
+    if not bcrypt.checkpw(password.encode('utf-8'), user.password.encode('utf-8')):
+        raise ValueError("Wrong password")
+    
+    return user
+
+def logout_user(user_id):
+    session.revoke_sessions(user_id)
+    return "User logged out sucessfully"
 
 def __hash_password(password: str)-> str:
     password_byte = password.encode('utf-8')

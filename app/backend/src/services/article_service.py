@@ -6,6 +6,7 @@ import uuid
 from models.schemas import Article, Persistance
 import database.data_layer.rw as db
 import services.service_helper as hp
+import services.comment_service as comment
 
 ARTICLE_FIELDS = {field.name for field in fields(Article)}
 
@@ -19,13 +20,13 @@ def add_article(article):
     heading = article.get("heading")
     body = article.get("body")
     sub_heading = article.get("sub_heading")
-    tags = __string_to_list(article.get("tags"))
-    reference = __string_to_list(article.get("reference"))
+    tags = list(__string_to_set(article.get("tags")))
+    reference = list(__string_to_set(article.get("reference")))
     dir_path = hp.get_file_dir_path(category_id, user_id)
     created_date = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     
     article = Article(article_id, user_id, category_id, heading, sub_heading, body, tags, reference, created_date, None)
-    filename = __get_filename(user_id, article_id)
+    filename = __get_filename(article_id)
 
     db.save(dir_path, filename, {article.id: article})
     return "Article added sucessfully."
@@ -38,7 +39,7 @@ def update_article(article):
     if article_id is None:
         raise ValueError("Article id must be provided.")
     
-    filename = __get_filename(user_id, article_id)
+    filename = __get_filename(article_id)
     category_id = article.get("category_id")
     dir_path = hp.get_file_dir_path(category_id, user_id)
     articles: dict[str, Article] = db.load(dir_path, filename, Article)
@@ -51,8 +52,8 @@ def update_article(article):
     heading = article.get("heading")
     body = article.get("body")
     sub_heading = article.get("sub_heading")
-    tags = __string_to_list(article.get("tags"))
-    reference = __string_to_list(article.get("reference"))
+    tags = list(__string_to_set(article.get("tags")))
+    reference = list(__string_to_set(article.get("reference")))
     update_date = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
     if heading is not None and len(heading) > 0:
@@ -66,13 +67,13 @@ def update_article(article):
 
     if tags is not None:
         if existing_article.tags is not None:
-            existing_article.tags.extends(tags)
+            existing_article.tags.extend(tags)
         else:
             existing_article.tags = tags
 
     if reference is not None:
         if existing_article.reference is not None:
-            existing_article.reference.extends(reference)
+            existing_article.reference.extend(reference)
         else:
            existing_article.reference = reference
     
@@ -87,11 +88,24 @@ def del_article(article_id, user_id, category_id):
     
     hp.check_if_user_isactive(user_id)
     dir_path = hp.get_file_dir_path(category_id, user_id)
-    filename = __get_filename(user_id, article_id)
+    filename = __get_filename(article_id)
+    article = db.load(dir_path, filename, Article)
+    if not len(article):
+        raise ValueError("Article doesn't exist.")
+    
     db.delete_file(dir_path, filename)
-    return "Article deleted sucessfully."
+    result = comment.del_comment_for_article(article_id)
+    return f"Article deleted sucessfully. {result} as well."
 
-def get_articles(category_id, user_id) -> dict[str, dict[str, Article]]:
+def get_article(category_id, user_id, article_id):
+    if category_id is None or user_id is None or article_id is None:
+        raise ValueError("Article, category, and user ids all are required")
+    
+    dir_path = hp.get_file_dir_path(category_id, user_id)
+    filename = __get_filename(article_id)
+    return db.load(dir_path, filename, Article)
+
+def get_articles(category_id = None, user_id = None) -> dict[str, dict[str, Article]]:
     try:
         dir_path = hp.get_file_dir_path(category_id, user_id)
     except:
@@ -99,9 +113,9 @@ def get_articles(category_id, user_id) -> dict[str, dict[str, Article]]:
     finally:
         return db.load_articles(dir_path)
 
-def __string_to_list(data: str):
+def __string_to_set(data: str) -> set:
     if isinstance(data, str) and len(data) > 0:
-        return data.split(",")
+        return set(data.split(","))
     
 def __validate_article(article):
     for k, v in article.items():
@@ -113,5 +127,6 @@ def __validate_article(article):
                 raise ValueError(f"User {k} must have a value")
 
     
-def __get_filename(user_id, article_id) -> str:
-    return f"{user_id}_{article_id}{Persistance.JSON}"
+def __get_filename(article_id) -> str:
+    article_id_for_path = article_id.replace('-', '_')
+    return f"{article_id_for_path}{Persistance.JSON}"
