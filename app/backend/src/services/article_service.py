@@ -11,7 +11,7 @@ import services.comment_service as comment
 ARTICLE_FIELDS = {field.name for field in fields(Article)}
 
 def add_article(article):
-    __validate_article(article)
+    hp.field_validation(ARTICLE_FIELDS, article, {'user_id', 'category_id', 'heading', 'body'})
     user_id = article.get("user_id")
     hp.check_if_user_isactive(user_id)
 
@@ -20,8 +20,10 @@ def add_article(article):
     heading = article.get("heading")
     body = article.get("body")
     sub_heading = article.get("sub_heading")
-    tags = list(__string_to_set(article.get("tags")))
-    reference = list(__string_to_set(article.get("reference")))
+    tag = __string_to_set(article.get("tags"))
+    tags = list(tag) if tag else None
+    ref = __string_to_set(article.get("reference"))
+    reference = list(ref) if ref else None
     dir_path = hp.get_file_dir_path(category_id, user_id)
     created_date = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     
@@ -43,7 +45,7 @@ def update_article(article):
     category_id = article.get("category_id")
     dir_path = hp.get_file_dir_path(category_id, user_id)
     articles: dict[str, Article] = db.load(dir_path, filename, Article)
-    key = next(iter(articles))
+    key = next(iter(articles)) if len(articles) else None
     existing_article = articles.get(key)
 
     if existing_article is None:
@@ -52,8 +54,8 @@ def update_article(article):
     heading = article.get("heading")
     body = article.get("body")
     sub_heading = article.get("sub_heading")
-    tags = list(__string_to_set(article.get("tags")))
-    reference = list(__string_to_set(article.get("reference")))
+    tags = __string_to_set(article.get("tags"))
+    reference = __string_to_set(article.get("reference"))
     update_date = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
     if heading is not None and len(heading) > 0:
@@ -67,15 +69,15 @@ def update_article(article):
 
     if tags is not None:
         if existing_article.tags is not None:
-            existing_article.tags.extend(tags)
+            existing_article.tags.extend(list(tags))
         else:
-            existing_article.tags = tags
+            existing_article.tags = list(tags)
 
     if reference is not None:
         if existing_article.reference is not None:
-            existing_article.reference.extend(reference)
+            existing_article.reference.extend(list(reference))
         else:
-           existing_article.reference = reference
+           existing_article.reference = list(reference)
     
     existing_article.update_date = update_date
     db.save(dir_path, filename, {existing_article.id: existing_article})
@@ -116,15 +118,6 @@ def get_articles(category_id = None, user_id = None) -> dict[str, dict[str, Arti
 def __string_to_set(data: str) -> set:
     if isinstance(data, str) and len(data) > 0:
         return set(data.split(","))
-    
-def __validate_article(article):
-    for k, v in article.items():
-        if not (k in ARTICLE_FIELDS):
-            raise AttributeError("Unknown attribute have been provided")
-        
-        if k == "user_id" or k == "category_id" or k == "heading" or k == "body":
-            if v is None or len(v) == 0:
-                raise ValueError(f"User {k} must have a value")
 
     
 def __get_filename(article_id) -> str:

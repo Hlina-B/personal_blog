@@ -6,12 +6,13 @@ from datetime import datetime
 from models.schemas import User, Persistance, Role
 import database.data_layer.rw as db
 import security.session as session
+import services.service_helper as hp
 
 
 USER_FIELDS = {field.name for field in fields(User)}
 
 def add_user(user):
-    __validate_user(user)
+    hp.field_validation(USER_FIELDS, user, {'id', 'firstname', 'lastname', 'password'})
     id = user.get("id")
     __validate_user_id(id)
     users = db.load(Persistance.USER, Persistance.USER_FILE, User)
@@ -36,7 +37,7 @@ def update_user(user):
     firstname = user.get("firstname")
     lastname = user.get("lastname")
 
-    if existing_user.firstname == firstname and existing_user.lastname == lastname and existing_user.role == role:
+    if existing_user.firstname == firstname and existing_user.lastname == lastname:
         raise ValueError("There is nothing to update.")
 
     if firstname is not None and len(firstname) > 0:
@@ -51,7 +52,7 @@ def update_user_role(user_id, role):
     if user_id is None or len(user_id) == 0:
         raise ValueError("Both initiator id and user id must be provided.")
     
-    if not (role in Role):
+    if not (role in {r.value for r in Role}):
         raise ValueError("Trying to assign unknown role.")
     
     users = db.load(Persistance.USER, Persistance.USER_FILE, User)
@@ -61,6 +62,7 @@ def update_user_role(user_id, role):
     
     user.role = role
     db.save(Persistance.USER, Persistance.USER_FILE, users)
+    session.revoke_sessions(user_id)
     return "User role updated sucessfully."
     
     
@@ -69,7 +71,7 @@ def update_user_role(user_id, role):
 def update_user_password(detail):
     id = detail.get("id") 
     new_password = detail.get("password")
-    if (id is None or len(id) == 0) or  (new_password is None or len(id) == 0):
+    if (id is None or len(id) == 0) or  (new_password is None or len(new_password) == 0):
         raise ValueError("User id, and new_password must be provided.")
     
     users = db.load(Persistance.USER, Persistance.USER_FILE, User)
@@ -77,12 +79,10 @@ def update_user_password(detail):
     if user is None:
         raise ValueError("User doesn't exist. Please check user id")
     
-    new_p = __hash_password(new_password)
-
-    if bcrypt.checkpw(new_p.encode('utf-8'), user.password.encode('utf-8')):
+    if bcrypt.checkpw(new_password.encode('utf-8'), user.password.encode('utf-8')):
         raise ValueError("New password cannot be the same as old password")
     
-    user.password = new_p
+    user.password =  __hash_password(new_password)
     db.save(Persistance.USER, Persistance.USER_FILE, users)
     return "User password updated sucessfully."
 
@@ -143,15 +143,6 @@ def __hash_password(password: str)-> str:
     salt = bcrypt.gensalt()
     hashed_bytes = bcrypt.hashpw(password_byte, salt)
     return hashed_bytes.decode('utf-8')
-
-def __validate_user(user):
-    for k, v in user.items():
-        if not (k in USER_FIELDS):
-            raise AttributeError("Unknown attribute have been provided")
-        
-        if not (k == "created_date" or k == "update_date" or k == "role" or k == "is_deleted"):
-            if v is None or len(v) == 0:
-                raise ValueError(f"User {k} must have a value")
             
 def __validate_user_id(id: str):
     pattern = r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$"

@@ -28,3 +28,12 @@ def check_if_user_isactive(user_id):
     
     if user.is_deleted:
         raise ValueError("User is not Active. The account is being deleted.")
+    
+def field_validation(fields, obj: dict, required_feilds: set):
+    for k in obj.keys():
+        if not (k in fields):
+            raise AttributeError("Unknown attribute have been provided")
+        
+    for k in required_feilds:
+        if obj[k] is None or len(str(obj[k])) == 0:
+                raise ValueError(f"User {k} must have a value")

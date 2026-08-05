@@ -9,7 +9,7 @@ import database.data_layer.rw as db
 COMMENT_FIELDS = {field.name for field in fields(Comment)}
 
 def add_comment(comment):
-    __validate_comment(comment)
+    hp.field_validation(COMMENT_FIELDS, comment, {'user_id', 'article_id', 'comment'})
     user_id = comment.get("user_id")
     hp.check_if_user_isactive(user_id)
     article_id = comment.get("article_id")
@@ -32,7 +32,7 @@ def update_comment(comment):
     if id is None:
         raise ValueError("Comment id is required for update")
     
-    __validate_comment(comment)
+    hp.field_validation(COMMENT_FIELDS, comment, {'user_id', 'article_id', 'comment'})
     user_id = comment.get("user_id")
     hp.check_if_user_isactive(user_id)
     article_id = comment.get("article_id")
@@ -75,12 +75,3 @@ def get_comments(article_id):
 def __get_filename(article_id: str) -> str:
     article_id_for_path = article_id.replace('-', '_')
     return f"{article_id_for_path}_comment{Persistance.JSON}"
-
-def __validate_comment(comment):
-    for k, v in comment.items():
-        if not (k in COMMENT_FIELDS):
-            raise AttributeError("Unknown attribute have been provided")
-        
-        if k == "user_id" or k == "article_id" or k == "comment":
-            if v is None or len(v) == 0:
-                raise ValueError(f"User {k} must have a value")

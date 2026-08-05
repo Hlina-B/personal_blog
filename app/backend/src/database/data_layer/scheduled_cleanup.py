@@ -14,7 +14,8 @@ scheduler = BackgroundScheduler()
 
 def db_clean_up():
     users = db.load(Persistance.USER, Persistance.USER_FILE, User)
-    articles = article.get_articles()
+    acls = article.get_articles()
+    articles = {k: art for v in acls.values() for k, art in v.items()}
     deleted_users = [user for user in users.values() if user.is_deleted]
     for user in deleted_users:
         articles_to_be_deleted = [art for art in articles.values() if art.user_id == user.id]

@@ -55,6 +55,10 @@ def require_authorization(permission_needed: str = None):
             has_modifying_permission = False
             if contr in ("article", "comment"):
                 user_id = request.args.get("user_id")
+                if user_id is None:
+                    data = request.get_json()
+                    user_id = data.get("user_id")
+                    
                 if user_id:
                     has_modifying_permission = session["user_id"] != user_id
 

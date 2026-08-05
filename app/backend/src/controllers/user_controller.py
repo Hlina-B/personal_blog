@@ -19,7 +19,6 @@ def login_user():
         return hp.error_return(e)
     
 @user_blueprint.route("/user/logout", methods=['GET'])
-@required_authentication
 def logout_user():
     try:
         user_id = request.args.get("user_id")
