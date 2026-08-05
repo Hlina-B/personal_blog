@@ -143,3 +143,4 @@ Articles are stored one-file-per-article, under a path derived from category (an
 - **No file locking.** Concurrent writes to the same JSON file (e.g. two simultaneous edits to one article) can race.
 - **Role changes don't revoke existing sessions.** A user's permission set is baked into their token at login time; changing their role doesn't affect already-issued tokens until they expire or re-login.
 - Not intended for concurrent/production traffic — this is a single-writer, file-backed learning project.
+https://roadmap.sh/projects/personal-blog
